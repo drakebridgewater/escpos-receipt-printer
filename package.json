@@ -2,10 +2,12 @@
   "name": "@andrewkouri/escpos-receipt-printer",
   "version": "1.0.0",
   "description": "Useful Node utilities for interacting with ESC/POS receipt printers, such as Epson or Rongta.",
-  "main": "index.js",
+  "main": "src/index.js",
   "scripts": {
-    "start": "node printer.js",
-    "todo-server": "node todo-printer-server.js",
+    "start": "node src/server.js",
+    "server": "node src/server.js",
+    "printer": "node scripts/printer.js",
+    "test-client": "node scripts/test-client.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

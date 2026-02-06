@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Printer Server</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 0;
+            max-width: 600px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 30px 40px 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #f0f0f0;
+            background: #fafafa;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab:hover {
+            background: #f5f5f5;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 40px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .printer-status {
+            margin-bottom: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .printer-status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .printer-status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-indicator.connected {
+            background: #28a745;
+        }
+
+        .status-indicator.disconnected {
+            background: #dc3545;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .required {
+            color: #e74c3c;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        input[type="number"] {
+            width: 100px;
+        }
+
+        .copies-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .items-list {
+            margin-bottom: 15px;
+        }
+
+        .item-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: flex-start;
+        }
+
+        .item-row input[type="text"] {
+            flex: 1;
+        }
+
+        .item-row input[type="text"].quantity {
+            width: 100px;
+            flex: 0 0 100px;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-icon {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+
+        .btn-add {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-add:hover {
+            background: #218838;
+        }
+
+        .btn-remove {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-remove:hover {
+            background: #c82333;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖨️ Printer Server</h1>
+            <p class="subtitle">Print todo tickets and shopping lists</p>
+        </div>
+
+        <div id="printerStatus" class="printer-status" style="margin: 0; border-radius: 0; padding: 12px 40px;">
+            <span class="status-indicator"></span>
+            <span>Checking printer status...</span>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="todo">📋 Todo Ticket</div>
+            <div class="tab" data-tab="shopping">🛒 Shopping List</div>
+        </div>
+
+        <!-- Todo Ticket Form -->
+        <div id="todoTab" class="tab-content active">
+            <form id="todoForm">
+                <div class="form-group">
+                    <label for="todoTitle">
+                        Title <span class="required">*</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="todoTitle" 
+                        name="title" 
+                        required 
+                        placeholder="e.g., Fix the login bug"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="assignee">Assignee</label>
+                    <input 
+                        type="text" 
+                        id="assignee" 
+                        name="assignee" 
+                        placeholder="e.g., John Doe"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea 
+                        id="description" 
+                        name="description" 
+                        placeholder="Additional task details..."
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="todoCopies">Number of Copies</label>
+                    <div class="copies-group">
+                        <input 
+                            type="number" 
+                            id="todoCopies" 
+                            name="copies" 
+                            min="1" 
+                            max="100" 
+                            value="1"
+                        >
+                        <span style="color: #666; font-size: 14px;">(1-100)</span>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-primary" id="printTodoBtn">
+                        Print Ticket
+                    </button>
+                    <button type="button" class="btn-secondary" id="clearTodoBtn">
+                        Clear
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Shopping List Form -->
+        <div id="shoppingTab" class="tab-content">
+            <form id="shoppingForm">
+                <div class="form-group">
+                    <label for="shoppingTitle">List Title</label>
+                    <input 
+                        type="text" 
+                        id="shoppingTitle" 
+                        name="title" 
+                        placeholder="e.g., Grocery Shopping"
+                        value="Shopping List"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        Items <span class="required">*</span>
+                    </label>
+                    <div id="itemsList" class="items-list">
+                        <div class="item-row">
+                            <input 
+                                type="text" 
+                                class="item-name" 
+                                placeholder="Item name"
+                                required
+                            >
+                            <input 
+                                type="text" 
+                                class="item-quantity quantity" 
+                                placeholder="Qty"
+                            >
+                            <div class="item-actions">
+                                <button type="button" class="btn-icon btn-remove" onclick="removeItem(this)">−</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-icon btn-add" onclick="addItem()" style="width: 100%; margin-top: 5px;">+ Add Item</button>
+                </div>
+
+                <div class="form-group">
+                    <label for="shoppingCopies">Number of Copies</label>
+                    <div class="copies-group">
+                        <input 
+                            type="number" 
+                            id="shoppingCopies" 
+                            name="copies" 
+                            min="1" 
+                            max="100" 
+                            value="1"
+                        >
+                        <span style="color: #666; font-size: 14px;">(1-100)</span>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-primary" id="printShoppingBtn">
+                        Print List
+                    </button>
+                    <button type="button" class="btn-secondary" id="clearShoppingBtn">
+                        Clear
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.dataset.tab;
+                
+                // Update tabs
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Update content
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById(`${tabName}Tab`).classList.add('active');
+                
+                hideStatus();
+            });
+        });
+
+        // Printer status
+        const printerStatusDiv = document.getElementById('printerStatus');
+
+        async function checkPrinterStatus() {
+            try {
+                const response = await fetch('/printer-status');
+                const data = await response.json();
+                
+                const indicator = printerStatusDiv.querySelector('.status-indicator');
+                const statusText = printerStatusDiv.querySelector('span:last-child');
+                
+                if (data.connected) {
+                    printerStatusDiv.className = 'printer-status connected';
+                    indicator.className = 'status-indicator connected';
+                    statusText.textContent = 'Printer connected and ready';
+                } else {
+                    printerStatusDiv.className = 'printer-status disconnected';
+                    indicator.className = 'status-indicator disconnected';
+                    statusText.textContent = 'Printer not connected';
+                }
+            } catch (error) {
+                printerStatusDiv.className = 'printer-status disconnected';
+                printerStatusDiv.querySelector('.status-indicator').className = 'status-indicator disconnected';
+                printerStatusDiv.querySelector('span:last-child').textContent = 'Unable to check printer status';
+            }
+        }
+
+        // Status messages
+        const statusDiv = document.getElementById('status');
+
+        function showStatus(message, type) {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        function hideStatus() {
+            statusDiv.style.display = 'none';
+        }
+
+        // Shopping list item management
+        function addItem() {
+            const itemsList = document.getElementById('itemsList');
+            const itemRow = document.createElement('div');
+            itemRow.className = 'item-row';
+            itemRow.innerHTML = `
+                <input type="text" class="item-name" placeholder="Item name" required>
+                <input type="text" class="item-quantity quantity" placeholder="Qty">
+                <div class="item-actions">
+                    <button type="button" class="btn-icon btn-remove" onclick="removeItem(this)">−</button>
+                </div>
+            `;
+            itemsList.appendChild(itemRow);
+        }
+
+        function removeItem(btn) {
+            const itemsList = document.getElementById('itemsList');
+            if (itemsList.children.length > 1) {
+                btn.closest('.item-row').remove();
+            }
+        }
+
+        // Todo form submission
+        const todoForm = document.getElementById('todoForm');
+        const printTodoBtn = document.getElementById('printTodoBtn');
+
+        todoForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideStatus();
+
+            const title = document.getElementById('todoTitle').value.trim();
+            const assignee = document.getElementById('assignee').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const copies = parseInt(document.getElementById('todoCopies').value) || 1;
+
+            if (!title) {
+                showStatus('Please enter a title', 'error');
+                return;
+            }
+
+            printTodoBtn.disabled = true;
+            printTodoBtn.innerHTML = '<span class="loading"></span> Printing...';
+
+            try {
+                const response = await fetch('/print-todo', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        title,
+                        assignee: assignee || null,
+                        description: description || null,
+                        copies: Math.max(1, Math.min(100, copies)),
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showStatus(data.message || 'Ticket printed successfully!', 'success');
+                } else {
+                    showStatus(data.error || 'Failed to print ticket', 'error');
+                }
+            } catch (error) {
+                showStatus('Network error: ' + error.message, 'error');
+            } finally {
+                printTodoBtn.disabled = false;
+                printTodoBtn.textContent = 'Print Ticket';
+            }
+        });
+
+        // Shopping form submission
+        const shoppingForm = document.getElementById('shoppingForm');
+        const printShoppingBtn = document.getElementById('printShoppingBtn');
+
+        shoppingForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideStatus();
+
+            const title = document.getElementById('shoppingTitle').value.trim() || 'Shopping List';
+            const copies = parseInt(document.getElementById('shoppingCopies').value) || 1;
+            
+            // Collect items
+            const itemRows = document.querySelectorAll('#itemsList .item-row');
+            const items = [];
+            
+            itemRows.forEach(row => {
+                const nameInput = row.querySelector('.item-name');
+                const quantityInput = row.querySelector('.item-quantity');
+                const name = nameInput.value.trim();
+                
+                if (name) {
+                    const quantity = quantityInput.value.trim();
+                    if (quantity) {
+                        items.push({ name, quantity });
+                    } else {
+                        items.push(name);
+                    }
+                }
+            });
+
+            if (items.length === 0) {
+                showStatus('Please add at least one item', 'error');
+                return;
+            }
+
+            printShoppingBtn.disabled = true;
+            printShoppingBtn.innerHTML = '<span class="loading"></span> Printing...';
+
+            try {
+                const response = await fetch('/api/print-shopping-list', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        title,
+                        items,
+                        copies: Math.max(1, Math.min(100, copies)),
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showStatus(data.message || 'Shopping list printed successfully!', 'success');
+                } else {
+                    showStatus(data.error || 'Failed to print shopping list', 'error');
+                }
+            } catch (error) {
+                showStatus('Network error: ' + error.message, 'error');
+            } finally {
+                printShoppingBtn.disabled = false;
+                printShoppingBtn.textContent = 'Print List';
+            }
+        });
+
+        // Clear buttons
+        document.getElementById('clearTodoBtn').addEventListener('click', () => {
+            todoForm.reset();
+            document.getElementById('todoCopies').value = 1;
+            hideStatus();
+        });
+
+        document.getElementById('clearShoppingBtn').addEventListener('click', () => {
+            shoppingForm.reset();
+            document.getElementById('shoppingTitle').value = 'Shopping List';
+            document.getElementById('shoppingCopies').value = 1;
+            const itemsList = document.getElementById('itemsList');
+            itemsList.innerHTML = `
+                <div class="item-row">
+                    <input type="text" class="item-name" placeholder="Item name" required>
+                    <input type="text" class="item-quantity quantity" placeholder="Qty">
+                    <div class="item-actions">
+                        <button type="button" class="btn-icon btn-remove" onclick="removeItem(this)">−</button>
+                    </div>
+                </div>
+            `;
+            hideStatus();
+        });
+
+        // Initialize
+        checkPrinterStatus();
+        setInterval(checkPrinterStatus, 10000);
+    </script>
+</body>
+</html>

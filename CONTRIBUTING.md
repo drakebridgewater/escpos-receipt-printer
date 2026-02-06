@@ -32,8 +32,8 @@ Before submitting changes, please test thoroughly:
 
 1. **Test with a physical printer** (if available):
    ```bash
-   npm run todo-server
-   node test-client.js "Test ticket"
+   npm start
+   npm run test-client -- "Test ticket"
    ```
 
 2. **Test without a printer** (simulation mode):

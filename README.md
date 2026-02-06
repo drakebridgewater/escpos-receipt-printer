@@ -71,7 +71,11 @@ Node.js application for printing TODO tickets on thermal receipt printers.
 
 3. **Run the server:**
    ```bash
-   npm run todo-server
+   npm start
+   ```
+   Or use the alias:
+   ```bash
+   npm run server
    ```
 
 ## API Endpoints
@@ -86,7 +90,8 @@ Print a TODO ticket.
 {
   "title": "Fix the login bug", // Required: Main task title
   "assignee": "John Doe", // Optional: Person assigned
-  "description": "Users cannot login..." // Optional: Task details
+  "description": "Users cannot login...", // Optional: Task details
+  "copies": 2 // Optional: Number of copies to print (1-100, default: 1)
 }
 ```
 
@@ -155,13 +160,18 @@ curl -X POST http://localhost:3000/print-todo \
 
 ```bash
 # Simple ticket
-node test-client.js "Fix login bug"
+npm run test-client -- "Fix login bug"
 
 # With assignee
-node test-client.js "Fix login bug" "John Doe"
+npm run test-client -- "Fix login bug" "John Doe"
 
 # Full ticket
-node test-client.js "Fix login bug" "John Doe" "Users cannot login with special chars"
+npm run test-client -- "Fix login bug" "John Doe" "Users cannot login with special chars"
+```
+
+Or run directly:
+```bash
+node scripts/test-client.js "Fix login bug"
 ```
 
 ### Using JavaScript fetch
@@ -202,7 +212,7 @@ For best compatibility across all platforms, use network-connected printers:
 
 **For USB printers on macOS/Windows:**
 
-1. Run natively: `npm run todo-server`
+1. Run natively: `npm start`
 2. Use a Linux host for Docker deployment
 3. Convert to network printer (recommended)
 
@@ -220,8 +230,25 @@ For best compatibility across all platforms, use network-connected printers:
 - Ensure printer has paper loaded
 - Check paper width matches expectations
 
+## Project Structure
+
+```
+escpos-receipt-printer/
+├── src/
+│   └── server.js          # Main server application
+├── scripts/
+│   ├── printer.js         # Simple CLI print utility
+│   └── test-client.js     # Test client for the API
+├── public/
+│   └── index.html         # Web UI for printing tickets
+├── package.json
+├── Dockerfile
+└── docker-compose.yml
+```
+
 ## Related Files
 
-- `todo-printer-server.js` - Main server file
-- `printer.js` - Simple print test utility
-- `test-client.js` - Test client for trying the API
+- `src/server.js` - Main server file
+- `scripts/printer.js` - Simple CLI print test utility
+- `scripts/test-client.js` - Test client for trying the API
+- `public/index.html` - Web UI for printing tickets

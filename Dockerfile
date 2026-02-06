@@ -34,4 +34,4 @@ RUN chown -R printer:nodejs /app
 USER printer
 
 # Start the application
-CMD ["npm", "run", "todo-server"]
+CMD ["npm", "start"]
