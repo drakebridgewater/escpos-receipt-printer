@@ -1,6 +1,6 @@
 FROM node:22-alpine
 
-# Install dependencies for USB support
+# Install dependencies for USB support and image processing (sharp)
 RUN apk add --no-cache \
     libusb-dev \
     eudev-dev \
@@ -8,7 +8,9 @@ RUN apk add --no-cache \
     build-base \
     python3 \
     make \
-    g++
+    g++ \
+    vips-dev \
+    vips-tools
 
 # Set working directory
 WORKDIR /app

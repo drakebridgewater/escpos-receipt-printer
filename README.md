@@ -1,10 +1,17 @@
-# Todo Ticket Printer Server
+# Receipt Printer Server
 
-Node.js application for printing TODO tickets on thermal receipt printers.
+Node.js application for printing various documents on thermal receipt printers, including TODO tickets, shopping lists, custom documents, and kid-friendly content.
 
 ## Features
 
-- 🎫 Print todo tickets with title, assignee, and description
+- 🎫 **TODO Tickets** - Print task tickets with title, assignee, and description
+- 🛒 **Shopping Lists** - Print formatted shopping lists with checkboxes
+- 🎨 **Custom Editor** - Drag-and-drop visual editor for creating custom print layouts
+- 👶 **Kids Mode** - Fun print templates for kids (reward charts, games, certificates, jokes, etc.)
+- 🖼️ **Image Support** - Upload and print images (automatically optimized for thermal printers)
+- 😀 **Emoji Support** - Visual emoji picker and emoji-to-ASCII conversion
+- 📋 **Multiple Element Types** - Titles, text, lists, images, emojis, dividers, and spacers
+- 🔢 **Multiple Copies** - Print 1-100 copies of any document
 - 🖨️ Support for USB and network thermal printers
 - 📋 RESTful API endpoints
 - 🐳 Docker support (recommended for network printers)
@@ -54,6 +61,11 @@ Node.js application for printing TODO tickets on thermal receipt printers.
      }'
    ```
 
+5. **Access the Web UI:**
+   - Main UI: http://localhost:3000
+   - Custom Editor: http://localhost:3000/editor.html
+   - Kids Page: http://localhost:3000/kids.html
+
 ### Local Development
 
 1. **Install dependencies:**
@@ -78,6 +90,38 @@ Node.js application for printing TODO tickets on thermal receipt printers.
    npm run server
    ```
 
+## Web UI
+
+The server includes three web interfaces:
+
+### Main UI (`/` or `/index.html`)
+- Print TODO tickets with a simple form
+- Print shopping lists
+- Links to custom editor and kids page
+
+### Custom Editor (`/editor.html`)
+- **Drag-and-drop interface** for building custom print layouts
+- **Element palette** with:
+  - 📝 Titles (with size, alignment, bold, underline, invert options)
+  - 📄 Text blocks (with formatting options)
+  - 📋 Lists (bullet, checkbox, or numbered)
+  - 🖼️ Images (upload and auto-optimize)
+  - 😀 Emojis (visual picker or hex code)
+  - ➖ Dividers
+  - ⬜ Spacers
+- **Reorder elements** by dragging within the workspace
+- **Edit properties** in the properties panel
+- **Real-time preview** of your document
+
+### Kids Page (`/kids.html`)
+- ⭐ **Reward Charts** - Customizable star charts
+- 🏷️ **Name Tags** - Simple name tags
+- ❌⭕ **Tic-Tac-Toe** - Printable game boards
+- 🏆 **Certificates** - Achievement certificates
+- ✅ **Checklists** - Simple checklists
+- 😂 **Jokes** - Random kid-friendly jokes
+- 🎨 **Drawing Prompts** - Creative drawing ideas
+
 ## API Endpoints
 
 ### POST /print-todo
@@ -100,15 +144,124 @@ Print a TODO ticket.
 ```json
 {
   "success": true,
-  "message": "Todo ticket printed successfully",
+  "message": "Todo ticket printed successfully (2 copies)",
   "ticket": {
     "title": "Fix the login bug",
     "assignee": "John Doe",
     "description": "Users cannot login...",
+    "copies": 2,
     "timestamp": "2024-01-15T10:30:00.000Z"
   }
 }
 ```
+
+### POST /api/print-shopping-list
+
+Print a shopping list.
+
+**Request Body:**
+
+```json
+{
+  "title": "Grocery Shopping", // Optional: List title (default: "Shopping List")
+  "items": [ // Required: Array of items
+    "Milk",
+    "Bread",
+    { "name": "Apples", "quantity": "2 lbs" },
+    { "name": "Eggs", "quantity": "1 dozen" }
+  ],
+  "copies": 1 // Optional: Number of copies (1-100, default: 1)
+}
+```
+
+### POST /api/print-custom
+
+Print a custom document from element definitions.
+
+**Request Body:**
+
+```json
+{
+  "elements": [ // Required: Array of element definitions
+    {
+      "type": "title",
+      "text": "Custom Document",
+      "size": "large",
+      "align": "center",
+      "bold": true,
+      "underline": false,
+      "invert": false
+    },
+    {
+      "type": "divider",
+      "character": "-"
+    },
+    {
+      "type": "text",
+      "text": "This is a custom document with multiple elements.",
+      "size": "normal",
+      "align": "left",
+      "bold": false,
+      "underline": false
+    },
+    {
+      "type": "list",
+      "items": ["Item 1", "Item 2", "Item 3"],
+      "style": "bullet"
+    },
+    {
+      "type": "emoji",
+      "code": "1F600",
+      "size": "large"
+    },
+    {
+      "type": "image",
+      "data": "data:image/jpeg;base64,...",
+      "width": 384
+    },
+    {
+      "type": "spacer",
+      "height": 2
+    }
+  ],
+  "copies": 1 // Optional: Number of copies (1-100, default: 1)
+}
+```
+
+**Element Types:**
+- `title` - Large title text (sizes: small, normal, large, xlarge)
+- `text` - Regular text block (sizes: small, normal)
+- `list` - Bullet, checkbox, or numbered list
+- `image` - Base64-encoded image (auto-optimized for thermal printing)
+- `emoji` - Emoji by Unicode hex code
+- `divider` - Horizontal divider line
+- `spacer` - Vertical spacing
+
+### POST /api/print-kids
+
+Print kid-friendly content.
+
+**Request Body:**
+
+```json
+{
+  "type": "reward-chart", // Required: Type of printout
+  "options": { // Optional: Options vary by type
+    "name": "Alex",
+    "stars": 5
+  },
+  "copies": 1 // Optional: Number of copies (1-100, default: 1)
+}
+```
+
+**Available Types:**
+- `reward-chart` - Options: `name` (string), `stars` (number, 1-20)
+- `name-tag` - Options: `name` (string)
+- `tic-tac-toe` - Options: `player1` (string), `player2` (string)
+- `certificate` - Options: `name` (string), `achievement` (string)
+- `checklist` - Options: `title` (string), `items` (array of strings)
+- `joke` - Options: none (random joke)
+- `drawing-prompt` - Options: `prompt` (string)
 
 ### GET /health
 
@@ -176,6 +329,7 @@ node scripts/test-client.js "Fix login bug"
 
 ### Using JavaScript fetch
 
+**Print TODO Ticket:**
 ```javascript
 const response = await fetch("http://localhost:3000/print-todo", {
   method: "POST",
@@ -186,11 +340,65 @@ const response = await fetch("http://localhost:3000/print-todo", {
     title: "Update documentation",
     assignee: "Alice Smith",
     description: "Add API documentation for the new endpoints",
+    copies: 1
   }),
 });
 
 const result = await response.json();
 console.log(result);
+```
+
+**Print Shopping List:**
+```javascript
+const response = await fetch("http://localhost:3000/api/print-shopping-list", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    title: "Grocery Shopping",
+    items: [
+      "Milk",
+      "Bread",
+      { name: "Apples", quantity: "2 lbs" }
+    ],
+    copies: 1
+  }),
+});
+```
+
+**Print Custom Document:**
+```javascript
+const response = await fetch("http://localhost:3000/api/print-custom", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    elements: [
+      { type: "title", text: "My Document", size: "large", align: "center" },
+      { type: "divider" },
+      { type: "text", text: "This is a custom document!" },
+      { type: "emoji", code: "1F600", size: "normal" }
+    ],
+    copies: 1
+  }),
+});
+```
+
+**Print Kid-Friendly Content:**
+```javascript
+const response = await fetch("http://localhost:3000/api/print-kids", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    type: "reward-chart",
+    options: { name: "Alex", stars: 5 },
+    copies: 1
+  }),
+});
 ```
 
 ## Docker Notes
@@ -230,17 +438,57 @@ For best compatibility across all platforms, use network-connected printers:
 - Ensure printer has paper loaded
 - Check paper width matches expectations
 
+### Large Images
+
+- Images are automatically resized and optimized for thermal printing
+- Maximum recommended image size: 5MB before upload
+- Images are converted to grayscale and 1-bit (black/white) for best thermal printing results
+
+### Emoji Support
+
+- Use the visual emoji picker in the custom editor, or
+- Enter Unicode hex codes (e.g., `1F600` for 😀)
+- Emojis are automatically converted to ASCII representations for thermal printers
+
 ## Project Structure
 
 ```
 escpos-receipt-printer/
 ├── src/
-│   └── server.js          # Main server application
+│   ├── server.js              # Main server entry point
+│   ├── app.js                 # Express app configuration
+│   ├── index.js               # Main exports
+│   ├── config/
+│   │   └── printer.config.js  # Printer configuration
+│   ├── printer/
+│   │   ├── ReceiptPrinter.js  # Main printer class
+│   │   ├── templates/         # Print templates
+│   │   │   ├── TodoTicketTemplate.js
+│   │   │   ├── ShoppingListTemplate.js
+│   │   │   ├── GenericTemplate.js
+│   │   │   ├── KidFriendlyTemplate.js
+│   │   │   └── ElementRenderer.js
+│   │   └── utils/             # Utility functions
+│   │       ├── textUtils.js
+│   │       ├── emojiConverter.js
+│   │       └── imageProcessor.js
+│   ├── routes/                # API route handlers
+│   │   ├── index.js
+│   │   ├── health.js
+│   │   ├── status.js
+│   │   ├── print.js
+│   │   ├── shopping.js
+│   │   ├── custom.js
+│   │   └── kids.js
+│   └── middleware/
+│       └── printerStatus.js   # Printer connection middleware
 ├── scripts/
-│   ├── printer.js         # Simple CLI print utility
-│   └── test-client.js     # Test client for the API
+│   ├── printer.js            # Simple CLI print utility
+│   └── test-client.js         # Test client for the API
 ├── public/
-│   └── index.html         # Web UI for printing tickets
+│   ├── index.html             # Main web UI
+│   ├── editor.html            # Custom drag-and-drop editor
+│   └── kids.html              # Kids-friendly print page
 ├── package.json
 ├── Dockerfile
 └── docker-compose.yml
@@ -248,7 +496,11 @@ escpos-receipt-printer/
 
 ## Related Files
 
-- `src/server.js` - Main server file
+- `src/server.js` - Main server entry point
+- `src/app.js` - Express application setup
+- `src/printer/ReceiptPrinter.js` - Main printer class
 - `scripts/printer.js` - Simple CLI print test utility
 - `scripts/test-client.js` - Test client for trying the API
-- `public/index.html` - Web UI for printing tickets
+- `public/index.html` - Main web UI for printing tickets
+- `public/editor.html` - Custom drag-and-drop print editor
+- `public/kids.html` - Kids-friendly print page

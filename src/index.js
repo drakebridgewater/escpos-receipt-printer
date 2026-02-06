@@ -3,12 +3,12 @@
  * This file provides convenient access to main components
  */
 
-const TodoPrinter = require("./printer/TodoPrinter");
+const ReceiptPrinter = require("./printer/ReceiptPrinter");
 const PrinterConfig = require("./config/printer.config");
 const createApp = require("./app");
 
 module.exports = {
-  TodoPrinter,
+  ReceiptPrinter,
   PrinterConfig,
   createApp,
 };

@@ -44,7 +44,8 @@ function formatTimestamp() {
       : roundedHour > 12
       ? roundedHour - 12
       : roundedHour;
-  const ampm = roundedHour >= 12 && roundedHour < 24 ? "p" : "a";
+  // AM/PM: 0-11 is AM, 12-24 is PM (24 can occur when rounding 23:31+)
+  const ampm = roundedHour >= 12 ? "p" : "a";
 
   return `${hour12}${ampm} ${now.toLocaleDateString("en-US", {
     weekday: "short",

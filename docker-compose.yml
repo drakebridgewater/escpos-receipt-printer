@@ -3,7 +3,7 @@ services:
     build: .
     container_name: todo-printer-server
     ports:
-      - "3000:3000"
+      - "3003:3000"
     environment:
       - PRINTER_VENDOR_ID=${PRINTER_VENDOR_ID}
       - PRINTER_PRODUCT_ID=${PRINTER_PRODUCT_ID}

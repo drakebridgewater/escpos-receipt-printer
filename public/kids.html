@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kids Print Fun! 🎨</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive, sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 48px;
+            color: #ff6b9d;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            font-size: 20px;
+            color: #666;
+        }
+
+        .printer-status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .printer-status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .printer-status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .fun-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 15px;
+            padding: 25px 20px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            font-family: inherit;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .fun-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .fun-button:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .fun-button:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .fun-button:active {
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        .fun-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .fun-button.emoji {
+            font-size: 40px;
+            line-height: 1.2;
+        }
+
+        .fun-button .label {
+            display: block;
+            font-size: 16px;
+            margin-top: 8px;
+            font-weight: normal;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            font-size: 32px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #ff6b9d;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 3px solid #ff6b9d;
+            border-radius: 10px;
+            font-size: 20px;
+            font-family: inherit;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .close-button {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #ff6b9d;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .close-button:hover {
+            background: #ff4d7a;
+        }
+
+        .status-message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 18px;
+            text-align: center;
+            display: none;
+        }
+
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .status-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            font-size: 18px;
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .stars-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stars-input input {
+            width: 80px;
+        }
+
+        .items-list {
+            margin-top: 10px;
+        }
+
+        .item-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .item-input input {
+            flex: 1;
+        }
+
+        .add-item-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 15px;
+            font-size: 16px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .remove-item-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 15px;
+            font-size: 16px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .prompt-ideas {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .prompt-ideas button {
+            background: #f0f0f0;
+            border: 2px solid #ff6b9d;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin: 5px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .prompt-ideas button:hover {
+            background: #ff6b9d;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 Kids Print Fun! 🎨</h1>
+            <p>Click a button to print something fun!</p>
+        </div>
+
+        <div id="printerStatus" class="printer-status">
+            Checking printer...
+        </div>
+
+        <div class="button-grid">
+            <button class="fun-button emoji" onclick="openModal('reward-chart')">
+                ⭐<span class="label">Reward Chart</span>
+            </button>
+            <button class="fun-button emoji" onclick="openModal('name-tag')">
+                🏷️<span class="label">Name Tag</span>
+            </button>
+            <button class="fun-button emoji" onclick="openModal('tic-tac-toe')">
+                ❌⭕<span class="label">Tic-Tac-Toe</span>
+            </button>
+            <button class="fun-button emoji" onclick="openModal('certificate')">
+                🏆<span class="label">Certificate</span>
+            </button>
+            <button class="fun-button emoji" onclick="openModal('checklist')">
+                ✅<span class="label">Checklist</span>
+            </button>
+            <button class="fun-button emoji" onclick="printJoke()">
+                😂<span class="label">Joke!</span>
+            </button>
+            <button class="fun-button emoji" onclick="openModal('drawing-prompt')">
+                🎨<span class="label">Drawing</span>
+            </button>
+        </div>
+
+        <div id="jokeStatus" class="status-message"></div>
+
+        <a href="/" class="back-link">← Back to Grown-up Page</a>
+    </div>
+
+    <!-- Reward Chart Modal -->
+    <div id="rewardChartModal" class="modal">
+        <div class="modal-content" style="position: relative;">
+            <button class="close-button" onclick="closeModal('rewardChartModal')">×</button>
+            <div class="modal-header">⭐ Reward Chart ⭐</div>
+            <div class="form-group">
+                <label>Your Name:</label>
+                <input type="text" id="rewardName" placeholder="Enter your name" value="">
+            </div>
+            <div class="form-group">
+                <label>Number of Stars:</label>
+                <div class="stars-input">
+                    <input type="number" id="rewardStars" min="1" max="20" value="5">
+                    <span>⭐</span>
+                </div>
+            </div>
+            <button class="fun-button" onclick="printRewardChart()" style="width: 100%; margin-top: 20px;">
+                Print Chart! 🖨️
+            </button>
+            <div id="rewardStatus" class="status-message"></div>
+        </div>
+    </div>
+
+    <!-- Name Tag Modal -->
+    <div id="nameTagModal" class="modal">
+        <div class="modal-content" style="position: relative;">
+            <button class="close-button" onclick="closeModal('nameTagModal')">×</button>
+            <div class="modal-header">🏷️ Name Tag 🏷️</div>
+            <div class="form-group">
+                <label>Your Name:</label>
+                <input type="text" id="nameTagName" placeholder="Enter your name" value="">
+            </div>
+            <button class="fun-button" onclick="printNameTag()" style="width: 100%; margin-top: 20px;">
+                Print Name Tag! 🖨️
+            </button>
+            <div id="nameTagStatus" class="status-message"></div>
+        </div>
+    </div>
+
+    <!-- Tic-Tac-Toe Modal -->
+    <div id="ticTacToeModal" class="modal">
+        <div class="modal-content" style="position: relative;">
+            <button class="close-button" onclick="closeModal('ticTacToeModal')">×</button>
+            <div class="modal-header">❌⭕ Tic-Tac-Toe ⭕❌</div>
+            <div class="form-group">
+                <label>Player 1 (X):</label>
+                <input type="text" id="player1" placeholder="Player 1 name" value="Player 1">
+            </div>
+            <div class="form-group">
+                <label>Player 2 (O):</label>
+                <input type="text" id="player2" placeholder="Player 2 name" value="Player 2">
+            </div>
+            <button class="fun-button" onclick="printTicTacToe()" style="width: 100%; margin-top: 20px;">
+                Print Game! 🖨️
+            </button>
+            <div id="ticTacToeStatus" class="status-message"></div>
+        </div>
+    </div>
+
+    <!-- Certificate Modal -->
+    <div id="certificateModal" class="modal">
+        <div class="modal-content" style="position: relative;">
+            <button class="close-button" onclick="closeModal('certificateModal')">×</button>
+            <div class="modal-header">🏆 Certificate 🏆</div>
+            <div class="form-group">
+                <label>Your Name:</label>
+                <input type="text" id="certName" placeholder="Enter your name" value="">
+            </div>
+            <div class="form-group">
+                <label>What did you achieve?</label>
+                <input type="text" id="certAchievement" placeholder="e.g., Being Awesome!" value="">
+            </div>
+            <button class="fun-button" onclick="printCertificate()" style="width: 100%; margin-top: 20px;">
+                Print Certificate! 🖨️
+            </button>
+            <div id="certStatus" class="status-message"></div>
+        </div>
+    </div>
+
+    <!-- Checklist Modal -->
+    <div id="checklistModal" class="modal">
+        <div class="modal-content" style="position: relative;">
+            <button class="close-button" onclick="closeModal('checklistModal')">×</button>
+            <div class="modal-header">✅ Checklist ✅</div>
+            <div class="form-group">
+                <label>Title:</label>
+                <input type="text" id="checklistTitle" placeholder="e.g., Things to Do" value="">
+            </div>
+            <div class="form-group">
+                <label>Items:</label>
+                <div class="items-list" id="checklistItems">
+                    <div class="item-input">
+                        <input type="text" class="checklist-item" placeholder="Item 1" value="">
+                    </div>
+                    <div class="item-input">
+                        <input type="text" class="checklist-item" placeholder="Item 2" value="">
+                    </div>
+                    <div class="item-input">
+                        <input type="text" class="checklist-item" placeholder="Item 3" value="">
+                    </div>
+                </div>
+                <button class="add-item-btn" onclick="addChecklistItem()">+ Add Item</button>
+            </div>
+            <button class="fun-button" onclick="printChecklist()" style="width: 100%; margin-top: 20px;">
+                Print Checklist! 🖨️
+            </button>
+            <div id="checklistStatus" class="status-message"></div>
+        </div>
+    </div>
+
+    <!-- Drawing Prompt Modal -->
+    <div id="drawingModal" class="modal">
+        <div class="modal-content" style="position: relative;">
+            <button class="close-button" onclick="closeModal('drawingModal')">×</button>
+            <div class="modal-header">🎨 Drawing Prompt 🎨</div>
+            <div class="form-group">
+                <label>What should you draw?</label>
+                <input type="text" id="drawingPrompt" placeholder="e.g., A robot with superpowers!" value="">
+            </div>
+            <div class="prompt-ideas">
+                <strong>Quick ideas:</strong><br>
+                <button onclick="setPrompt('A robot with superpowers!')">🤖 Robot</button>
+                <button onclick="setPrompt('A magical castle in the clouds!')">🏰 Castle</button>
+                <button onclick="setPrompt('Your favorite animal doing something silly!')">🐶 Animal</button>
+                <button onclick="setPrompt('A spaceship exploring a new planet!')">🚀 Spaceship</button>
+                <button onclick="setPrompt('A superhero saving the day!')">🦸 Superhero</button>
+                <button onclick="setPrompt('A rainbow with a pot of gold!')">🌈 Rainbow</button>
+                <button onclick="setPrompt('A dinosaur at the park!')">🦕 Dinosaur</button>
+                <button onclick="setPrompt('A pirate ship on the ocean!')">🏴‍☠️ Pirate</button>
+                <button onclick="setPrompt('A monster that is friendly!')">👹 Monster</button>
+                <button onclick="setPrompt('A treehouse in a giant tree!')">🌳 Treehouse</button>
+                <button onclick="setPrompt('A dragon breathing colorful fire!')">🐉 Dragon</button>
+                <button onclick="setPrompt('A car that can fly!')">🚗 Flying Car</button>
+            </div>
+            <button class="fun-button" onclick="printDrawingPrompt()" style="width: 100%; margin-top: 20px;">
+                Print Prompt! 🖨️
+            </button>
+            <div id="drawingStatus" class="status-message"></div>
+        </div>
+    </div>
+
+    <script>
+        // Check printer status
+        async function checkPrinterStatus() {
+            try {
+                const response = await fetch('/printer-status');
+                const data = await response.json();
+                const statusDiv = document.getElementById('printerStatus');
+                
+                if (data.connected) {
+                    statusDiv.textContent = '✅ Printer Ready!';
+                    statusDiv.className = 'printer-status connected';
+                } else {
+                    statusDiv.textContent = '❌ Printer Not Connected';
+                    statusDiv.className = 'printer-status disconnected';
+                }
+            } catch (error) {
+                document.getElementById('printerStatus').textContent = '❌ Cannot Check Printer';
+                document.getElementById('printerStatus').className = 'printer-status disconnected';
+            }
+        }
+
+        // Modal functions
+        function openModal(type) {
+            // Map type to modal ID
+            const modalIdMap = {
+                'reward-chart': 'rewardChartModal',
+                'name-tag': 'nameTagModal',
+                'tic-tac-toe': 'ticTacToeModal',
+                'certificate': 'certificateModal',
+                'checklist': 'checklistModal',
+                'drawing-prompt': 'drawingModal'
+            };
+            
+            const modalId = modalIdMap[type];
+            if (!modalId) {
+                console.error('Unknown modal type:', type);
+                return;
+            }
+            
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.add('active');
+            } else {
+                console.error('Modal not found:', modalId);
+            }
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('active');
+            }
+        }
+
+        // Close modal when clicking outside
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+
+        // Print functions
+        async function printKidFriendly(type, options) {
+            console.log('printKidFriendly called with type:', type, 'options:', options);
+            
+            // Map type to status div ID
+            const statusIdMap = {
+                'reward-chart': 'rewardStatus',
+                'name-tag': 'nameTagStatus',
+                'tic-tac-toe': 'ticTacToeStatus',
+                'certificate': 'certStatus',
+                'checklist': 'checklistStatus',
+                'joke': 'jokeStatus',
+                'drawing-prompt': 'drawingStatus'
+            };
+            
+            const statusId = statusIdMap[type];
+            if (!statusId) {
+                console.error('Unknown type:', type);
+                alert('Error: Unknown print type');
+                return;
+            }
+            
+            const statusDiv = document.getElementById(statusId);
+            
+            if (!statusDiv) {
+                console.error('Status div not found for type:', type, 'looking for ID:', statusId);
+                alert('Error: Could not find status element for ' + type);
+                return;
+            }
+            
+            console.log('Found status div:', statusDiv);
+            
+            statusDiv.className = 'status-message';
+            statusDiv.textContent = 'Printing...';
+            statusDiv.style.display = 'block';
+
+            try {
+                console.log('Sending request to /api/print-kids');
+                const response = await fetch('/api/print-kids', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        type: type,
+                        options: options,
+                        copies: 1,
+                    }),
+                });
+
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+
+                if (response.ok) {
+                    statusDiv.className = 'status-message success';
+                    statusDiv.textContent = '✅ Printed! Check your printer!';
+                    setTimeout(() => {
+                        // Map type to modal ID
+                        const modalIdMap = {
+                            'reward-chart': 'rewardChartModal',
+                            'name-tag': 'nameTagModal',
+                            'tic-tac-toe': 'ticTacToeModal',
+                            'certificate': 'certificateModal',
+                            'checklist': 'checklistModal',
+                            'drawing-prompt': 'drawingModal'
+                        };
+                        const modalId = modalIdMap[type];
+                        if (modalId) {
+                            closeModal(modalId);
+                        }
+                        statusDiv.style.display = 'none';
+                    }, 2000);
+                } else {
+                    statusDiv.className = 'status-message error';
+                    statusDiv.textContent = '❌ ' + (data.error || 'Failed to print');
+                    console.error('Print failed:', data);
+                }
+            } catch (error) {
+                console.error('Print error:', error);
+                statusDiv.className = 'status-message error';
+                statusDiv.textContent = '❌ Error: ' + error.message;
+            }
+        }
+
+        function printRewardChart() {
+            console.log('printRewardChart called');
+            const name = document.getElementById('rewardName').value.trim() || 'You';
+            const stars = parseInt(document.getElementById('rewardStars').value) || 5;
+            console.log('Reward chart - name:', name, 'stars:', stars);
+            printKidFriendly('reward-chart', { name, stars });
+        }
+
+        function printNameTag() {
+            console.log('printNameTag called');
+            const name = document.getElementById('nameTagName').value.trim() || 'Friend';
+            console.log('Name tag - name:', name);
+            printKidFriendly('name-tag', { name });
+        }
+
+        function printTicTacToe() {
+            console.log('printTicTacToe called');
+            const player1 = document.getElementById('player1').value.trim() || 'Player 1';
+            const player2 = document.getElementById('player2').value.trim() || 'Player 2';
+            console.log('Tic-tac-toe - player1:', player1, 'player2:', player2);
+            printKidFriendly('tic-tac-toe', { player1, player2 });
+        }
+
+        function printCertificate() {
+            const name = document.getElementById('certName').value.trim() || 'You';
+            const achievement = document.getElementById('certAchievement').value.trim() || 'Something Awesome';
+            printKidFriendly('certificate', { name, achievement });
+        }
+
+        function printChecklist() {
+            const title = document.getElementById('checklistTitle').value.trim() || '';
+            const items = Array.from(document.querySelectorAll('.checklist-item'))
+                .map(input => input.value.trim())
+                .filter(item => item);
+            
+            if (items.length === 0) {
+                document.getElementById('checklistStatus').className = 'status-message error';
+                document.getElementById('checklistStatus').textContent = '❌ Please add at least one item!';
+                document.getElementById('checklistStatus').style.display = 'block';
+                return;
+            }
+            
+            printKidFriendly('checklist', { title, items });
+        }
+
+        function printJoke() {
+            printKidFriendly('joke', {});
+        }
+
+        function printDrawingPrompt() {
+            const prompt = document.getElementById('drawingPrompt').value.trim() || 'Something amazing!';
+            printKidFriendly('drawing-prompt', { prompt });
+        }
+
+        function setPrompt(text) {
+            document.getElementById('drawingPrompt').value = text;
+        }
+
+        function addChecklistItem() {
+            const itemsList = document.getElementById('checklistItems');
+            const newItem = document.createElement('div');
+            newItem.className = 'item-input';
+            newItem.innerHTML = `
+                <input type="text" class="checklist-item" placeholder="New item" value="">
+                <button class="remove-item-btn" onclick="this.parentElement.remove()">−</button>
+            `;
+            itemsList.appendChild(newItem);
+        }
+
+        // Initialize
+        checkPrinterStatus();
+        setInterval(checkPrinterStatus, 10000);
+    </script>
+</body>
+</html>
+

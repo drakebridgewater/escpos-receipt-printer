@@ -1,5 +1,5 @@
 const express = require("express");
-const TodoPrinter = require("./printer/TodoPrinter");
+const ReceiptPrinter = require("./printer/ReceiptPrinter");
 
 // Import routes
 const indexRoutes = require("./routes/index");
@@ -7,18 +7,28 @@ const healthRoutes = require("./routes/health");
 const statusRoutes = require("./routes/status");
 const printRoutes = require("./routes/print");
 const shoppingRoutes = require("./routes/shopping");
+const customRoutes = require("./routes/custom");
+const kidsRoutes = require("./routes/kids");
 
 /**
  * Create and configure Express application
- * @param {TodoPrinter} printer - Printer instance
+ * @param {ReceiptPrinter} printer - Printer instance
  * @returns {express.Application}
  */
 function createApp(printer) {
   const app = express();
 
   // Middleware
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  // Increase body size limit to handle large images (50MB)
+  app.use(express.json({ limit: '50mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+  
+  // Add timeout for requests (5 minutes for large image processing)
+  app.use((req, res, next) => {
+    req.setTimeout(300000); // 5 minutes
+    res.setTimeout(300000);
+    next();
+  });
 
   // Store printer instance in app locals for route access
   app.locals.printer = printer;
@@ -32,6 +42,8 @@ function createApp(printer) {
   app.use("/", statusRoutes);
   app.use("/", printRoutes);
   app.use("/", shoppingRoutes);
+  app.use("/", customRoutes);
+  app.use("/", kidsRoutes);
 
   return app;
 }

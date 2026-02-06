@@ -14,7 +14,7 @@ src/
 │   └── printer.config.js # Printer configuration management
 │
 ├── printer/              # Printer-related classes
-│   ├── TodoPrinter.js   # Main printer class
+│   ├── ReceiptPrinter.js   # Main printer class
 │   ├── templates/        # Print templates
 │   │   └── TodoTicketTemplate.js
 │   └── utils/            # Utility functions
@@ -44,7 +44,7 @@ src/
 
 ### Printer
 
-- **`printer/TodoPrinter.js`**: Main printer class that handles connection and printing
+- **`printer/ReceiptPrinter.js`**: Main printer class that handles connection and printing
 - **`printer/templates/TodoTicketTemplate.js`**: Template for rendering TODO tickets
 - **`printer/utils/textUtils.js`**: Text formatting utilities (word wrap, timestamp formatting)
 
@@ -91,7 +91,7 @@ app.use("/", customRoutes);
 
 1. Create a new template class in `printer/templates/`
 2. Follow the pattern of `TodoTicketTemplate.js`
-3. Use it in `TodoPrinter.js` or create a new printer method
+3. Use it in `ReceiptPrinter.js` or create a new printer method
 
 ### Adding a New Middleware
 

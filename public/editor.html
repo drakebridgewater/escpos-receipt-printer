@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Print Editor</title>
+    <!-- Emoji Picker -->
+    <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 20px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-primary:hover {
+            background: #f0f0f0;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .element-palette {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .palette-item {
+            padding: 12px;
+            background: #f8f8f8;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            cursor: grab;
+            transition: all 0.2s;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .palette-item:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .palette-item:active {
+            cursor: grabbing;
+        }
+        
+        .palette-item * {
+            pointer-events: none;
+        }
+
+        .palette-item.dragging {
+            opacity: 0.5;
+        }
+
+        .workspace {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #fafafa;
+        }
+
+        .workspace h2 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .drop-zone {
+            min-height: 400px;
+            background: white;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #667eea;
+            background: #f0f4ff;
+            border-style: solid;
+        }
+        
+        .drop-zone.drag-over::before {
+            content: "Drop element here";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #667eea;
+            font-size: 16px;
+            font-weight: 600;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .drop-zone.empty::before {
+            content: "Drag elements here to build your document";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #999;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .element-item {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: move;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .element-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+        }
+
+        .element-item.dragging {
+            opacity: 0.5;
+        }
+
+        .element-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .element-type {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .element-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-icon {
+            width: 24px;
+            height: 24px;
+            border: none;
+            background: #f0f0f0;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .btn-icon:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-icon.delete {
+            color: #dc3545;
+        }
+
+        .element-preview {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .properties-panel {
+            width: 300px;
+            background: white;
+            border-left: 1px solid #e0e0e0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .properties-panel h2 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .form-group input[type="checkbox"] {
+            width: auto;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .image-upload {
+            margin-top: 10px;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 200px;
+            margin-top: 10px;
+            border-radius: 4px;
+        }
+
+        .list-items {
+            margin-top: 10px;
+        }
+
+        .list-item-input {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 5px;
+        }
+
+        .list-item-input input {
+            flex: 1;
+        }
+
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+        
+        /* Emoji Picker Styles */
+        emoji-picker {
+            --emoji-size: 1.5rem;
+            --num-columns: 8;
+            --category-emoji-size: 1.2rem;
+            --border-radius: 8px;
+        }
+        
+        #emojiPickerBtn:hover {
+            border-color: #667eea;
+            background: #f8f8f8;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>🎨 Custom Print Editor</h1>
+            <a href="/" style="color: rgba(255,255,255,0.9); text-decoration: none; font-size: 14px; margin-top: 5px; display: inline-block;">← Back to Main</a>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-secondary" onclick="clearWorkspace()">Clear</button>
+            <button class="btn btn-primary" onclick="printDocument()">Print</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <h2>Elements</h2>
+            <div class="element-palette">
+                <div class="palette-item" draggable="true" data-type="title">
+                    📝 Title
+                </div>
+                <div class="palette-item" draggable="true" data-type="text">
+                    📄 Text
+                </div>
+                <div class="palette-item" draggable="true" data-type="list">
+                    📋 List
+                </div>
+                <div class="palette-item" draggable="true" data-type="image">
+                    🖼️ Image
+                </div>
+                <div class="palette-item" draggable="true" data-type="emoji">
+                    😀 Emoji
+                </div>
+                <div class="palette-item" draggable="true" data-type="divider">
+                    ➖ Divider
+                </div>
+                <div class="palette-item" draggable="true" data-type="spacer">
+                    ⬜ Spacer
+                </div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <h2>Document</h2>
+            <div class="drop-zone empty" id="dropZone">
+                <!-- Elements will be added here -->
+            </div>
+        </div>
+
+        <div class="properties-panel">
+            <h2>Properties</h2>
+            <div id="propertiesContent">
+                <p style="color: #999; font-size: 14px;">Select an element to edit its properties</p>
+            </div>
+            <div id="status" class="status"></div>
+        </div>
+    </div>
+
+    <script>
+        let elements = [];
+        let selectedElementIndex = null;
+        let draggedElement = null;
+
+        // Initialize drag and drop
+        document.querySelectorAll('.palette-item').forEach(item => {
+            item.addEventListener('dragstart', handleDragStart);
+            item.addEventListener('dragend', handleDragEnd);
+            
+            // Add click handler as fallback (double-click to add)
+            item.addEventListener('dblclick', () => {
+                const type = item.dataset.type;
+                if (type) {
+                    addElement(createDefaultElement(type));
+                }
+            });
+            
+        });
+
+        const dropZone = document.getElementById('dropZone');
+        
+        // Make sure drop zone accepts drops
+        dropZone.addEventListener('dragover', handleDragOver);
+        dropZone.addEventListener('drop', handleDrop);
+        dropZone.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+        dropZone.addEventListener('dragleave', handleDragLeave);
+
+        function handleDragStart(e) {
+            // Get the palette item element
+            const item = e.currentTarget;
+            if (!item) return;
+            
+            const type = item.dataset.type;
+            if (!type) {
+                console.warn('No data-type found on palette item');
+                return;
+            }
+            
+            draggedElement = {
+                type: type,
+                isNew: true
+            };
+            
+            item.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.setData('text/plain', type);
+            e.dataTransfer.setData('application/json', JSON.stringify({ type: type, isNew: true }));
+            
+            // Prevent default to allow drag
+            return true;
+        }
+
+        function handleDragEnd(e) {
+            const item = e.currentTarget || e.target.closest('.palette-item');
+            if (item) {
+                item.classList.remove('dragging');
+            }
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = 'copy';
+            dropZone.classList.add('drag-over');
+            return false;
+        }
+
+        function handleDragLeave(e) {
+            // Only remove drag-over if we're actually leaving the drop zone
+            // (not just moving to a child element)
+            const rect = dropZone.getBoundingClientRect();
+            const x = e.clientX;
+            const y = e.clientY;
+            
+            // Check if we're actually outside the drop zone
+            if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+                dropZone.classList.remove('drag-over');
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('drag-over');
+
+            // Check if this is a move operation (reordering existing elements)
+            let data = e.dataTransfer.getData('text/plain');
+            if (data && data.startsWith('move:')) {
+                // This is handled by the individual element's drop handler
+                draggedElement = null;
+                return;
+            }
+
+            // Check if we're moving an existing element (reordering)
+            if (draggedElement && !draggedElement.isNew) {
+                // This should be handled by the element's own drop handler
+                draggedElement = null;
+                return;
+            }
+
+            // This is a new element from the palette
+            // Try to get type from dataTransfer first, then from draggedElement
+            let type = data;
+            
+            // Check if it's a number or move marker - if so, ignore it
+            if (type && (type.startsWith('move:') || !isNaN(parseInt(type)))) {
+                type = null;
+            }
+            
+            // If dataTransfer doesn't have it, check draggedElement
+            if (!type && draggedElement && draggedElement.isNew) {
+                type = draggedElement.type;
+            }
+            
+            // If we still don't have a type, try to get it from the drag source
+            if (!type) {
+                const dragSource = document.querySelector('.palette-item.dragging');
+                if (dragSource) {
+                    type = dragSource.dataset.type;
+                }
+            }
+            
+            // Only add if we have a valid type (not a number or move marker)
+            if (type && !type.startsWith('move:') && isNaN(parseInt(type))) {
+                addElement(createDefaultElement(type));
+                draggedElement = null;
+            }
+        }
+
+        function createDefaultElement(type) {
+            const defaults = {
+                title: { type: 'title', text: 'Title', size: 'large', align: 'center', bold: true },
+                text: { type: 'text', text: 'Text content', size: 'normal', align: 'left', bold: false },
+                list: { type: 'list', items: ['Item 1', 'Item 2'], style: 'bullet' },
+                image: { type: 'image', data: '', width: 384 },
+                emoji: { type: 'emoji', code: '1F600', size: 'normal' },
+                divider: { type: 'divider', character: '-', style: 'single' },
+                spacer: { type: 'spacer', height: 1 }
+            };
+            return defaults[type] || { type };
+        }
+
+        function addElement(element) {
+            elements.push(element);
+            renderWorkspace();
+        }
+
+        function removeElement(index) {
+            elements.splice(index, 1);
+            selectedElementIndex = null;
+            renderWorkspace();
+            renderProperties();
+        }
+
+        function updateElement(index, updates) {
+            elements[index] = { ...elements[index], ...updates };
+            renderWorkspace();
+            renderProperties();
+        }
+
+        function renderWorkspace() {
+            const dropZone = document.getElementById('dropZone');
+            
+            if (elements.length === 0) {
+                dropZone.classList.add('empty');
+                dropZone.innerHTML = '';
+                return;
+            }
+
+            // Remove empty class first to hide placeholder
+            dropZone.classList.remove('empty');
+            
+            // Then render elements
+            dropZone.innerHTML = elements.map((element, index) => {
+                const preview = getElementPreview(element);
+                return `
+                    <div class="element-item" draggable="true" data-index="${index}">
+                        <div class="element-header">
+                            <span class="element-type">${element.type}</span>
+                            <div class="element-actions">
+                                <button class="btn-icon" onclick="selectElement(${index})">✏️</button>
+                                <button class="btn-icon delete" onclick="removeElement(${index})">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="element-preview">${preview}</div>
+                    </div>
+                `;
+            }).join('');
+
+            // Add drag handlers for workspace elements (for reordering)
+            dropZone.querySelectorAll('.element-item').forEach(item => {
+                item.addEventListener('dragstart', (e) => {
+                    const index = parseInt(item.dataset.index);
+                    draggedElement = { index: index, isNew: false };
+                    e.dataTransfer.effectAllowed = 'move';
+                    // Use a special marker to indicate this is a move operation, not a new element
+                    e.dataTransfer.setData('text/plain', `move:${index}`);
+                    item.classList.add('dragging');
+                });
+                item.addEventListener('dragend', (e) => {
+                    item.classList.remove('dragging');
+                });
+                item.addEventListener('dragover', (e) => {
+                    // Allow dropping on other elements for reordering
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'move';
+                });
+                item.addEventListener('drop', (e) => {
+                    // Handle reordering within workspace
+                    if (draggedElement && !draggedElement.isNew) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const targetIndex = parseInt(item.dataset.index);
+                        const sourceIndex = draggedElement.index;
+                        
+                        if (sourceIndex !== targetIndex && !isNaN(targetIndex)) {
+                            const [movedElement] = elements.splice(sourceIndex, 1);
+                            // Adjust target index if source was before target
+                            // When moving forward, indices shift down by 1 after removal
+                            const insertIndex = sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
+                            elements.splice(insertIndex, 0, movedElement);
+                            renderWorkspace();
+                        }
+                        draggedElement = null;
+                    }
+                });
+                item.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('btn-icon')) return;
+                    const elementItem = e.target.closest('.element-item');
+                    if (elementItem) {
+                        selectElement(parseInt(elementItem.dataset.index));
+                    }
+                });
+            });
+        }
+
+        function getElementPreview(element) {
+            switch (element.type) {
+                case 'title':
+                    return `<strong>${element.text || 'Title'}</strong>`;
+                case 'text':
+                    return element.text || 'Text content';
+                case 'list':
+                    return `• ${(element.items || []).join('<br>• ')}`;
+                case 'image':
+                    return element.data ? '🖼️ Image' : '🖼️ [No image]';
+                case 'emoji':
+                    return `😀 Emoji (${element.code || '1F600'})`;
+                case 'divider':
+                    return '───────────────';
+                case 'spacer':
+                    return `⬜ Spacer (${element.height || 1} lines)`;
+                default:
+                    return element.type;
+            }
+        }
+
+        function selectElement(index) {
+            selectedElementIndex = index;
+            renderProperties();
+        }
+
+        function renderProperties() {
+            const propsContent = document.getElementById('propertiesContent');
+            
+            if (selectedElementIndex === null || !elements[selectedElementIndex]) {
+                propsContent.innerHTML = '<p style="color: #999; font-size: 14px;">Select an element to edit its properties</p>';
+                return;
+            }
+
+            const element = elements[selectedElementIndex];
+            let html = '';
+
+            switch (element.type) {
+                case 'title':
+                    html = `
+                        <div class="form-group">
+                            <label>Text</label>
+                            <input type="text" value="${element.text || ''}" onchange="updateElement(${selectedElementIndex}, {text: this.value})">
+                        </div>
+                        <div class="form-group">
+                            <label>Size</label>
+                            <select onchange="updateElement(${selectedElementIndex}, {size: this.value})">
+                                <option value="small" ${element.size === 'small' ? 'selected' : ''}>Small</option>
+                                <option value="normal" ${element.size === 'normal' ? 'selected' : ''}>Normal</option>
+                                <option value="large" ${element.size === 'large' || !element.size ? 'selected' : ''}>Large</option>
+                                <option value="xlarge" ${element.size === 'xlarge' ? 'selected' : ''}>Extra Large</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Align</label>
+                            <select onchange="updateElement(${selectedElementIndex}, {align: this.value})">
+                                <option value="left" ${element.align === 'left' ? 'selected' : ''}>Left</option>
+                                <option value="center" ${element.align === 'center' || !element.align ? 'selected' : ''}>Center</option>
+                                <option value="right" ${element.align === 'right' ? 'selected' : ''}>Right</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><input type="checkbox" ${element.bold !== false ? 'checked' : ''} onchange="updateElement(${selectedElementIndex}, {bold: this.checked})"> Bold</label>
+                        </div>
+                        <div class="form-group">
+                            <label><input type="checkbox" ${element.underline ? 'checked' : ''} onchange="updateElement(${selectedElementIndex}, {underline: this.checked})"> Underline</label>
+                        </div>
+                        <div class="form-group">
+                            <label><input type="checkbox" ${element.invert ? 'checked' : ''} onchange="updateElement(${selectedElementIndex}, {invert: this.checked})"> Invert (Reverse Text)</label>
+                        </div>
+                    `;
+                    break;
+                case 'text':
+                    html = `
+                        <div class="form-group">
+                            <label>Text</label>
+                            <textarea onchange="updateElement(${selectedElementIndex}, {text: this.value})">${element.text || ''}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Size</label>
+                            <select onchange="updateElement(${selectedElementIndex}, {size: this.value})">
+                                <option value="small" ${element.size === 'small' ? 'selected' : ''}>Small</option>
+                                <option value="normal" ${element.size === 'normal' ? 'selected' : ''}>Normal</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Align</label>
+                            <select onchange="updateElement(${selectedElementIndex}, {align: this.value})">
+                                <option value="left" ${element.align === 'left' ? 'selected' : ''}>Left</option>
+                                <option value="center" ${element.align === 'center' ? 'selected' : ''}>Center</option>
+                                <option value="right" ${element.align === 'right' ? 'selected' : ''}>Right</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><input type="checkbox" ${element.bold ? 'checked' : ''} onchange="updateElement(${selectedElementIndex}, {bold: this.checked})"> Bold</label>
+                        </div>
+                        <div class="form-group">
+                            <label><input type="checkbox" ${element.underline ? 'checked' : ''} onchange="updateElement(${selectedElementIndex}, {underline: this.checked})"> Underline</label>
+                        </div>
+                    `;
+                    break;
+                case 'list':
+                    html = `
+                        <div class="form-group">
+                            <label>Style</label>
+                            <select onchange="updateElement(${selectedElementIndex}, {style: this.value})">
+                                <option value="bullet" ${element.style === 'bullet' ? 'selected' : ''}>Bullet</option>
+                                <option value="checkbox" ${element.style === 'checkbox' ? 'selected' : ''}>Checkbox</option>
+                                <option value="numbered" ${element.style === 'numbered' ? 'selected' : ''}>Numbered</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Items</label>
+                            <div class="list-items" id="listItems">
+                                ${(element.items || []).map((item, idx) => `
+                                    <div class="list-item-input">
+                                        <input type="text" value="${typeof item === 'string' ? item : item.name || item.text || ''}" 
+                                               onchange="updateListItem(${selectedElementIndex}, ${idx}, this.value)">
+                                        <button class="btn-icon btn-small" onclick="removeListItem(${selectedElementIndex}, ${idx})">−</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <button class="btn btn-secondary btn-small" onclick="addListItem(${selectedElementIndex})">+ Add Item</button>
+                        </div>
+                    `;
+                    break;
+                case 'image':
+                    html = `
+                        <div class="form-group">
+                            <label>Image</label>
+                            <input type="file" accept="image/*" onchange="handleImageUpload(${selectedElementIndex}, this)">
+                            ${element.data ? '<img src="' + element.data + '" class="image-preview">' : ''}
+                        </div>
+                        <div class="form-group">
+                            <label>Width (pixels)</label>
+                            <input type="number" value="${element.width || 384}" onchange="updateElement(${selectedElementIndex}, {width: parseInt(this.value)})">
+                        </div>
+                    `;
+                    break;
+                case 'emoji':
+                    // Get current emoji character from code if available
+                    const currentCode = element.code || '1F600';
+                    let currentEmoji = '';
+                    try {
+                        currentEmoji = String.fromCodePoint(parseInt(currentCode, 16));
+                    } catch (e) {
+                        currentEmoji = '😀';
+                    }
+                    
+                    html = `
+                        <div class="form-group">
+                            <label>Select Emoji</label>
+                            <div style="position: relative;">
+                                <button type="button" id="emojiPickerBtn_${selectedElementIndex}" style="width: 100%; padding: 12px; font-size: 32px; border: 2px solid #e0e0e0; border-radius: 8px; background: white; cursor: pointer; text-align: center;">
+                                    ${currentEmoji}
+                                </button>
+                                <emoji-picker id="emojiPicker_${selectedElementIndex}" style="position: absolute; top: 100%; left: 0; z-index: 1000; margin-top: 5px; display: none; max-width: 350px;"></emoji-picker>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Or enter Unicode hex code</label>
+                            <input type="text" id="emojiCodeInput_${selectedElementIndex}" value="${currentCode}" placeholder="1F600" onchange="updateElement(${selectedElementIndex}, {code: this.value}); updateEmojiPreview(${selectedElementIndex})">
+                            <small style="color: #999; font-size: 11px;">Example: 1F600 for 😀</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Size</label>
+                            <select onchange="updateElement(${selectedElementIndex}, {size: this.value})">
+                                <option value="small" ${element.size === 'small' ? 'selected' : ''}>Small</option>
+                                <option value="normal" ${element.size === 'normal' ? 'selected' : ''}>Normal</option>
+                                <option value="large" ${element.size === 'large' ? 'selected' : ''}>Large</option>
+                            </select>
+                        </div>
+                    `;
+                    break;
+                case 'divider':
+                    html = `
+                        <div class="form-group">
+                            <label>Character</label>
+                            <input type="text" value="${element.character || '-'}" maxlength="1" onchange="updateElement(${selectedElementIndex}, {character: this.value})">
+                        </div>
+                    `;
+                    break;
+                case 'spacer':
+                    html = `
+                        <div class="form-group">
+                            <label>Height (lines)</label>
+                            <input type="number" value="${element.height || 1}" min="1" max="10" onchange="updateElement(${selectedElementIndex}, {height: parseInt(this.value)})">
+                        </div>
+                    `;
+                    break;
+            }
+
+            propsContent.innerHTML = html;
+            
+            // Initialize emoji picker if present
+            const emojiPicker = document.getElementById(`emojiPicker_${selectedElementIndex}`);
+            const emojiPickerBtn = document.getElementById(`emojiPickerBtn_${selectedElementIndex}`);
+            const codeInput = document.getElementById(`emojiCodeInput_${selectedElementIndex}`);
+            
+            if (emojiPicker && emojiPickerBtn) {
+                // Toggle picker on button click
+                emojiPickerBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isVisible = emojiPicker.style.display !== 'none';
+                    emojiPicker.style.display = isVisible ? 'none' : 'block';
+                });
+                
+                // Handle emoji selection
+                emojiPicker.addEventListener('emoji-click', (event) => {
+                    const emoji = event.detail.emoji;
+                    const emojiChar = emoji.unicode;
+                    
+                    // Convert emoji character to Unicode hex code
+                    let hexCode;
+                    if (emojiChar.length === 1) {
+                        // Single character emoji
+                        hexCode = emojiChar.codePointAt(0).toString(16).toUpperCase();
+                    } else {
+                        // Multi-character emoji (like flags), use first character
+                        hexCode = emojiChar.codePointAt(0).toString(16).toUpperCase();
+                    }
+                    
+                    // Update the element
+                    updateElement(selectedElementIndex, { code: hexCode });
+                    
+                    // Update the button display
+                    emojiPickerBtn.textContent = emojiChar;
+                    
+                    // Update the code input
+                    if (codeInput) {
+                        codeInput.value = hexCode;
+                    }
+                    
+                    // Hide picker
+                    emojiPicker.style.display = 'none';
+                });
+                
+                // Close picker when clicking outside
+                const closePicker = (e) => {
+                    if (!emojiPicker.contains(e.target) && e.target !== emojiPickerBtn) {
+                        emojiPicker.style.display = 'none';
+                    }
+                };
+                setTimeout(() => {
+                    document.addEventListener('click', closePicker);
+                }, 100);
+            }
+        }
+        
+        function updateEmojiPreview(index) {
+            const element = elements[index];
+            if (!element || element.type !== 'emoji') return;
+            
+            try {
+                const code = element.code || '1F600';
+                const emoji = String.fromCodePoint(parseInt(code, 16));
+                const btn = document.getElementById(`emojiPickerBtn_${index}`);
+                if (btn) {
+                    btn.textContent = emoji;
+                }
+            } catch (e) {
+                console.error('Invalid emoji code:', element.code);
+            }
+        }
+
+        function handleImageUpload(index, input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            // Check file size (warn if over 5MB)
+            const maxSize = 5 * 1024 * 1024; // 5MB
+            if (file.size > maxSize) {
+                if (!confirm(`Image is ${(file.size / 1024 / 1024).toFixed(1)}MB. Large images may cause issues. Continue anyway?`)) {
+                    input.value = '';
+                    return;
+                }
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                
+                // Compress/resize image if it's too large
+                const img = new Image();
+                img.onload = () => {
+                    // Create canvas to resize if needed
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Max dimensions for thermal printer (384px width is typical)
+                    const maxWidth = 384;
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    // Resize if too wide
+                    if (width > maxWidth) {
+                        height = (height * maxWidth) / width;
+                        width = maxWidth;
+                    }
+                    
+                    // Only resize if necessary
+                    if (width !== img.width || height !== img.height) {
+                        canvas.width = width;
+                        canvas.height = height;
+                        ctx.drawImage(img, 0, 0, width, height);
+                        
+                        // Convert to data URL with compression
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                        updateElement(index, { data: compressedDataUrl });
+                    } else {
+                        // Use original if no resize needed
+                        updateElement(index, { data: dataUrl });
+                    }
+                };
+                img.onerror = () => {
+                    alert('Error loading image');
+                };
+                img.src = dataUrl;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function addListItem(index) {
+            const element = elements[index];
+            if (!element.items) element.items = [];
+            element.items.push('New item');
+            updateElement(index, { items: [...element.items] });
+        }
+
+        function updateListItem(index, itemIndex, value) {
+            const element = elements[index];
+            element.items[itemIndex] = value;
+            updateElement(index, { items: [...element.items] });
+        }
+
+        function removeListItem(index, itemIndex) {
+            const element = elements[index];
+            element.items.splice(itemIndex, 1);
+            updateElement(index, { items: [...element.items] });
+        }
+
+        function clearWorkspace() {
+            if (confirm('Clear all elements?')) {
+                elements = [];
+                selectedElementIndex = null;
+                renderWorkspace();
+                renderProperties();
+            }
+        }
+
+        async function printDocument() {
+            if (elements.length === 0) {
+                showStatus('Please add at least one element', 'error');
+                return;
+            }
+
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status';
+            statusDiv.textContent = 'Printing...';
+            statusDiv.style.display = 'block';
+
+            // Create AbortController for timeout
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 300000); // 5 minute timeout
+
+            try {
+                // Check payload size and warn if very large
+                const payload = JSON.stringify({
+                    elements: elements,
+                    copies: 1,
+                });
+                const payloadSizeMB = (new Blob([payload]).size / 1024 / 1024).toFixed(2);
+                
+                if (payloadSizeMB > 10) {
+                    if (!confirm(`Document size is ${payloadSizeMB}MB. This may take a while. Continue?`)) {
+                        clearTimeout(timeoutId);
+                        showStatus('Print cancelled', 'info');
+                        return;
+                    }
+                }
+
+                const response = await fetch('/api/print-custom', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: payload,
+                    signal: controller.signal,
+                });
+
+                clearTimeout(timeoutId);
+
+                // Check if response is ok before trying to parse JSON
+                if (!response.ok) {
+                    let errorMessage = `Server error: ${response.status} ${response.statusText}`;
+                    try {
+                        const errorData = await response.json();
+                        errorMessage = errorData.error || errorData.details || errorMessage;
+                    } catch (e) {
+                        // If we can't parse the error, use the status
+                    }
+                    showStatus(errorMessage, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (data.success !== false) {
+                    showStatus(data.message || 'Document printed successfully!', 'success');
+                } else {
+                    showStatus(data.error || 'Failed to print document', 'error');
+                }
+            } catch (error) {
+                clearTimeout(timeoutId);
+                
+                let errorMessage = 'Network error: ';
+                if (error.name === 'AbortError') {
+                    errorMessage = 'Request timed out. The document may be too large or the server is taking too long to process.';
+                } else if (error.message) {
+                    errorMessage += error.message;
+                } else {
+                    errorMessage += 'Connection failed. Please check your connection and try again.';
+                }
+                
+                showStatus(errorMessage, 'error');
+                console.error('Print error:', error);
+            }
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        // Initialize
+        renderWorkspace();
+        renderProperties();
+    </script>
+</body>
+</html>
+

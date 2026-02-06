@@ -1,13 +1,13 @@
 // Load environment variables first, before reading any process.env values
 require("dotenv").config();
 
-const TodoPrinter = require("./printer/TodoPrinter");
+const ReceiptPrinter = require("./printer/ReceiptPrinter");
 const createApp = require("./app");
 
 const port = process.env.PORT || 3000;
 
 // Initialize printer
-const printer = new TodoPrinter();
+const printer = new ReceiptPrinter();
 
 // Create Express app
 const app = createApp(printer);

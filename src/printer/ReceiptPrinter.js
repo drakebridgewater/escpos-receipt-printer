@@ -7,11 +7,14 @@ const {
 const PrinterConfig = require("../config/printer.config");
 const TodoTicketTemplate = require("./templates/TodoTicketTemplate");
 const ShoppingListTemplate = require("./templates/ShoppingListTemplate");
+const GenericTemplate = require("./templates/GenericTemplate");
+const KidFriendlyTemplate = require("./templates/KidFriendlyTemplate");
 
 /**
- * Main printer class for handling TODO ticket printing
+ * Main receipt printer class for handling various print jobs
+ * Supports TODO tickets, shopping lists, and custom documents
  */
-class TodoPrinter {
+class ReceiptPrinter {
   constructor(config = null) {
     this.config = config || new PrinterConfig();
     this.printer = null;
@@ -168,6 +171,109 @@ class TodoPrinter {
   }
 
   /**
+   * Print a custom document from element definitions
+   * @param {Array<object>} elements - Array of element definitions
+   * @param {number} copies - Number of copies to print (1-100)
+   * @returns {Promise<void>}
+   */
+  async printCustom(elements = [], copies = 1) {
+    if (!this.printer) {
+      throw new Error("Printer not initialized");
+    }
+
+    if (!this.connected) {
+      throw new Error("Printer not connected");
+    }
+
+    // Validate elements
+    if (!Array.isArray(elements) || elements.length === 0) {
+      throw new Error("Elements must be a non-empty array");
+    }
+
+    // Validate copies parameter
+    const numCopies = Math.max(1, Math.min(100, parseInt(copies) || 1));
+
+    const template = new GenericTemplate(this.printer);
+
+    try {
+      for (let copyNum = 1; copyNum <= numCopies; copyNum++) {
+        // Render the custom template
+        await template.render(elements);
+
+        // Execute print job
+        await this.printer.execute();
+
+        console.log(
+          `✅ Custom document printed successfully (copy ${copyNum}/${numCopies})`
+        );
+      }
+    } catch (error) {
+      throw new Error(`Print error: ${error.message}`);
+    }
+  }
+
+  /**
+   * Print kid-friendly content
+   * @param {string} type - Type of kid-friendly printout
+   * @param {object} options - Options for the printout
+   * @param {number} copies - Number of copies to print (1-100)
+   * @returns {Promise<void>}
+   */
+  async printKidFriendly(type, options = {}, copies = 1) {
+    if (!this.printer) {
+      throw new Error("Printer not initialized");
+    }
+
+    if (!this.connected) {
+      throw new Error("Printer not connected");
+    }
+
+    // Validate copies parameter
+    const numCopies = Math.max(1, Math.min(100, parseInt(copies) || 1));
+
+    const template = new KidFriendlyTemplate(this.printer);
+
+    try {
+      for (let copyNum = 1; copyNum <= numCopies; copyNum++) {
+        switch (type) {
+          case "reward-chart":
+            template.printRewardChart(options.name, options.stars || 5);
+            break;
+          case "name-tag":
+            template.printNameTag(options.name);
+            break;
+          case "tic-tac-toe":
+            template.printTicTacToe(options.player1, options.player2);
+            break;
+          case "certificate":
+            template.printCertificate(options.name, options.achievement);
+            break;
+          case "checklist":
+            template.printChecklist(options.title, options.items);
+            break;
+          case "joke":
+            template.printJoke();
+            break;
+          case "drawing-prompt":
+            template.printDrawingPrompt(options.prompt);
+            break;
+          default:
+            throw new Error(`Unknown kid-friendly type: ${type}`);
+        }
+
+        // Execute print job
+        await this.printer.execute();
+
+        console.log(
+          `✅ Kid-friendly ${type} printed successfully (copy ${copyNum}/${numCopies})`
+        );
+      }
+    } catch (error) {
+      throw new Error(`Print error: ${error.message}`);
+    }
+  }
+
+  /**
    * Check if printer is connected
    * @returns {boolean}
    */
@@ -197,5 +303,5 @@ class TodoPrinter {
   }
 }
 
-module.exports = TodoPrinter;
+module.exports = ReceiptPrinter;
 
